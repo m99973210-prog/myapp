@@ -3,10 +3,77 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>تطبيقي</title>
+<title>محاسبتي</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:sans-serif;background:#f2f4f7;padding:16px;padding-top:40px}
+.card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 4px #0002}
+.bal{text-align:center;font-size:32px;font-weight:bold;margin:6px 0}
+.row{display:flex;gap:8px;text-align:center}
+.row div{flex:1;padding:8px;border-radius:10px}
+.in{background:#e3f6e8;color:#1b7a3a}.out{background:#fde8e8;color:#b32626}
+input{width:100%;padding:12px;margin:5px 0;border:1px solid #ccc;border-radius:10px;font-size:16px}
+.tabs{display:flex;gap:8px;margin-bottom:6px}
+.tabs button{flex:1;padding:12px;border:2px solid #ccc;border-radius:10px;background:#fff;font-size:16px}
+.tabs .on.i{background:#1b7a3a;color:#fff;border-color:#1b7a3a}
+.tabs .on.o{background:#b32626;color:#fff;border-color:#b32626}
+.add{width:100%;padding:14px;background:#2563eb;color:#fff;border:0;border-radius:10px;font-size:18px}
+.item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #eee}
+.item small{color:#888;display:block}
+.x{border:0;background:none;color:#b32626;font-size:20px}
+</style>
 </head>
-<body style="font-family:sans-serif;text-align:center;padding:40px">
-<h1>مرحباً بك</h1>
-<button onclick="this.textContent='ضغطت!'">اضغط هنا</button>
+<body>
+<div class="card">
+  <div>الرصيد الحالي</div>
+  <div class="bal" id="bal">0</div>
+  <div class="row"><div class="in">دخل<br><b id="inc">0</b></div><div class="out">مصروف<br><b id="exp">0</b></div></div>
+</div>
+<div class="card">
+  <div class="tabs">
+    <button id="ti" class="i on" onclick="setType('i')">+ دخل</button>
+    <button id="to" class="o" onclick="setType('o')">− مصروف</button>
+  </div>
+  <input id="amt" type="number" inputmode="decimal" placeholder="المبلغ">
+  <input id="desc" type="text" placeholder="البيان (مثال: راتب، أجرة...)">
+  <button class="add" onclick="addItem()">إضافة</button>
+</div>
+<div class="card"><b>العمليات</b><div id="list"></div></div>
+<script>
+var type='i', items=[];
+try{items=JSON.parse(localStorage.getItem('acc')||'[]')}catch(e){}
+function save(){try{localStorage.setItem('acc',JSON.stringify(items))}catch(e){}}
+function setType(t){
+  type=t;
+  document.getElementById('ti').className='i'+(t=='i'?' on':'');
+  document.getElementById('to').className='o'+(t=='o'?' on':'');
+}
+function addItem(){
+  var a=parseFloat(document.getElementById('amt').value);
+  var d=document.getElementById('desc').value.trim();
+  if(!a||a<=0){alert('اكتب مبلغاً صحيحاً');return}
+  items.unshift({t:type,a:a,d:d||(type=='i'?'دخل':'مصروف'),date:new Date().toLocaleDateString('ar')});
+  document.getElementById('amt').value='';
+  document.getElementById('desc').value='';
+  save();render();
+}
+function del(i){
+  if(confirm('حذف هذه العملية؟')){items.splice(i,1);save();render()}
+}
+function render(){
+  var inc=0,exp=0,h='';
+  items.forEach(function(x,i){
+    if(x.t=='i')inc+=x.a;else exp+=x.a;
+    h+='<div class="item"><div>'+x.d.replace(/</g,'&lt;')+'<small>'+x.date+'</small></div>'
+      +'<div style="color:'+(x.t=='i'?'#1b7a3a':'#b32626')+'"><b>'+(x.t=='i'?'+':'−')+x.a+'</b> '
+      +'<button class="x" onclick="del('+i+')">✕</button></div></div>';
+  });
+  document.getElementById('inc').textContent=inc;
+  document.getElementById('exp').textContent=exp;
+  document.getElementById('bal').textContent=inc-exp;
+  document.getElementById('list').innerHTML=h||'<p style="color:#888">لا توجد عمليات بعد</p>';
+}
+render();
+</script>
 </body>
 </html>
