@@ -2,6 +2,13 @@ apply plugin: 'com.android.application'
 
 android {
     signingConfigs {
+        release {
+            storeFile file('release.jks')
+            storePassword System.getenv('KS_PASS')
+            keyAlias 'alhasib'
+            keyPassword System.getenv('KS_PASS')
+        }
+
         debug {
             storeFile file('debug.keystore')
             storePassword 'android'
@@ -27,6 +34,7 @@ android {
     }
     buildTypes {
         release {
+            signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

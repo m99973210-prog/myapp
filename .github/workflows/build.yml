@@ -14,8 +14,15 @@ jobs:
           java-version: 17
       - run: npm install
       - run: npx cap sync android
-      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: keystore
+        env:
+          KS_B64: ${{ secrets.KS_B64 }}
+        run: echo "$KS_B64" > ks.b64 && base64 -d ks.b64 > android/app/release.jks
+      - name: build
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: cd android && chmod +x gradlew && ./gradlew assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: app-debug
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: alhasib-release
+          path: android/app/build/outputs/apk/release/app-release.apk
