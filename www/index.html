@@ -378,7 +378,13 @@ function gate(){devId(function(id){GID=id;
 var seen=0,code=null,now=Date.now();
 try{seen=+localStorage.getItem(LT);code=localStorage.getItem(LS)}catch(x){}
 if(seen>0&&now<seen-86400000){lock('وقت الجهاز غير صحيح. صحّح التاريخ والوقت');return}
-if(!code){lock('التطبيق غير مفعّل');return}
+if(!code){var tr=0;try{tr=+localStorage.getItem('alh_trial')}catch(x){}
+if(!tr){tr=now;try{localStorage.setItem('alh_trial',String(tr))}catch(x){}}
+var left=30-Math.floor((now-tr)/86400000);
+if(left<=0){lock('انتهت الفترة التجريبية. أرسل المعرّف للمطوّر لتحصل على كود التفعيل');return}
+try{localStorage.setItem(LT,String(Math.max(now,seen)))}catch(x){}
+var o2=$('lk');if(o2)o2.style.display='none';
+var h2=document.querySelector('h1');if(h2)h2.textContent='alhasib - تجريبي باقي '+left+' يوم';return}
 chk(code,id,function(ex){
 if(!ex){lock('الترخيص غير صالح');return}
 if(ex<tdn()){lock('انتهت مدة الاستخدام. تواصل مع المطوّر للتجديد');return}
@@ -393,4 +399,20 @@ $('lk').setAttribute('data-m','');gate()})}
 lock('جارٍ التحقق...');
 gate();
 setInterval(gate,60000);
+</script>
+<script>
+function waitMod(P,n,ok){P.isGoogleBarcodeScannerModuleAvailable().then(function(r){
+if(r.available){ok();return}
+if(n<=0){alert('لم يكتمل التنزيل. أعد المحاولة بعد قليل');return}
+setTimeout(function(){waitMod(P,n-1,ok)},2000)})}
+function scanBC(cb){var P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.BarcodeScanner;
+if(!P){var m=prompt('اكتب الباركود');if(m)cb(m);return}
+var run=function(){P.scan().then(function(r){
+if(r.barcodes.length)cb(String(r.barcodes[0].rawValue).trim())}).catch(function(er){
+var s=String(er.message);if(s.indexOf('cancel')<0)alert('تعذر المسح: '+s)})};
+P.isGoogleBarcodeScannerModuleAvailable().then(function(r){
+if(r.available){run();return}
+alert('سيتم تنزيل مكوّن الماسح لمرة واحدة. اضغط موافق وانتظر قليلاً');
+P.installGoogleBarcodeScannerModule().then(function(){waitMod(P,30,run)}).catch(function(er){alert('فشل التنزيل: '+er.message)})
+}).catch(function(){run()})}
 </script></body></html>
