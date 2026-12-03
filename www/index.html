@@ -930,4 +930,108 @@ if(ow){ow.pts=f(nz(ow.pts)+S.rfv)}
 fc.pts=f(nz(fc.pts)+S.rfv);
 S.rfu.push(fr);sv();rl();alert('تمت إضافة '+S.rfv+' لرصيد '+r.o+' و'+fr)})}
 rl();
+</script>
+<script>
+FT.push(['train','وضع التدريب','أدوات']);
+FT.push(['score','تقييم الزبائن والموردين','التقارير']);
+FT.push(['shr','تنبيه الهدر والتفاوت','التقارير']);
+FT.push(['dark','الوضع الأسود لتوفير البطارية','أدوات']);
+MR.push('train','score','shr','dark');
+MODS.train=function(){var h='<div class="card"><b>وضع التدريب</b><br><small>يعمل على نسخة منفصلة من بياناتك. لا يؤثر على بياناتك الحقيقية، ويوقف النسخ الاحتياطي</small><br>';
+if(S.tmode){h+='<b style="color:#b32626">أنت الآن في وضع التدريب</b><br><button class="b r" onclick="trOut()">خروج وإرجاع بياناتي الحقيقية</button>'}
+else{h+='<button class="b" onclick="trIn()">دخول وضع التدريب</button>'}
+return h+'</div>'};
+function trIn(){if(!confirm('سيبدأ التدريب بنسخة من بياناتك الحالية، وما تفعله فيه لا يؤثر على الحقيقية. متابعة؟'))return;
+try{localStorage.setItem('alh_real',JSON.stringify(S))}catch(x){alert('تعذر حفظ نسخة بياناتك فلن يبدأ التدريب');return}
+S.tmode=true;sv();rl()}
+function trOut(){if(!confirm('سيتم حذف بيانات التدريب وإرجاع بياناتك الحقيقية. متابعة؟'))return;
+var r=null;try{r=localStorage.getItem('alh_real')}catch(x){}
+if(!r){alert('لم أجد نسخة بياناتك الحقيقية');return}
+var o=JSON.parse(r);o.tmode=false;S=o;
+try{localStorage.removeItem('alh_real')}catch(x){}
+sv();rl()}
+var oldTgT=tgS;
+tgS=function(q){if(S.tmode){if(!q)alert('الإرسال متوقف في وضع التدريب');return}oldTgT(q)};
+var oldHkT=window.ftHook;
+ftHook=function(){oldHkT();var b=$('trb');
+if(S.tmode){if(!b){b=document.createElement('div');b.id='trb';
+b.style.cssText='position:fixed;top:44px;left:0;right:0;z-index:6;background:#b32626;color:#fff;text-align:center;padding:4px;font-size:13px';
+b.textContent='وضع التدريب - البيانات تجريبية';document.body.appendChild(b)}}
+else{if(b)b.remove()}};
+</script>
+<script>
+function cuStat(c){var s=0,p=0,n=0;
+S.inv.forEach(function(v){if(v.t!='s')return;if(v.pn!=c.n)return;n++;
+v.l.forEach(function(l){s+=l.p*l.q;p+=(l.p-l.c)*l.q})});
+return{s:f(s),p:f(p),n:n,age:debtAge(c)}}
+function cuGrade(x,c){if(x.age>=60)return['متأخر في السداد','#b32626'];
+if(x.n>0&&x.p<=0)return['غير مربح','#b32626'];
+if(c.bal>0&&x.age>=30)return['يحتاج تذكير','#d97706'];
+if(x.p>0)return['مربح','#1b7a3a'];
+return['جديد','#555']}
+function spStat(s){var t=0,n=0,ex=0,H=spHist();
+S.inv.forEach(function(v){if(v.t!='b')return;if(v.pn!=s.n)return;n++;t+=nz(v.tot);
+v.l.forEach(function(l){var a=H[l.n];if(!a)return;
+var m=a.reduce(function(x,y){return y.p<x.p?y:x}).p;if(l.p>m)ex++})});
+return{t:f(t),n:n,exp:ex}}
+MODS.score=function(){var h='<div class="card"><b>تقييم الزبائن</b><br><small>الربح من الفواتير بعد الخصم، والدين المتأخر يظهر بعمره</small>';
+var a=S.cus.map(function(c){return{c:c,x:cuStat(c)}});
+a.sort(function(p,q){return q.x.p-p.x.p});
+h+=lst(a,function(o){var g=cuGrade(o.x,o.c);
+return'<div class="it"><b>'+e(o.c.n)+'</b> <small style="color:'+g[1]+'">'+g[0]+'</small><br>مبيعات '+o.x.s+' - ربح '+o.x.p+' - فواتير '+o.x.n+'<br>الدين الحالي '+o.c.bal+(o.x.age>0?' (عمره '+o.x.age+' يوم)':'')+'</div>'});
+h+='</div><div class="card"><b>أداء الموردين</b>';
+var b=S.sup.map(function(s){return{s:s,x:spStat(s)}});
+b.sort(function(p,q){return q.x.t-p.x.t});
+h+=lst(b,function(o){return'<div class="it"><b>'+e(o.s.n)+'</b><br>مشتريات '+o.x.t+' في '+o.x.n+' فاتورة<br>المتبقي له علينا '+o.s.bal+(o.x.exp>0?'<br><small style="color:#b32626">أغلى من أرخص سعر سابق في '+o.x.exp+' بند</small>':'')+'</div>'});
+return h+'</div>'};
+</script>
+<script>
+var SHT=3;
+function shrRows(){var B=S.sb;if(!B)return[];var r=[];
+S.items.forEach(function(x){var b=B.q[x.n];if(b===undefined)return;
+var buy=0,sold=0,ret=0,sp=0,d0=B.d;
+S.inv.forEach(function(v){if(v.d<d0)return;v.l.forEach(function(l){if(l.n!=x.n)return;if(v.t=='s')sold+=l.q;else buy+=l.q})});
+(S.rt?S.rt:[]).forEach(function(q){if(q.d>=d0&&q.n==x.n)ret+=q.q});
+(S.sp?S.sp:[]).forEach(function(q){if(q.d>=d0&&q.n==x.n)sp+=q.q});
+var ex=f(b+buy+ret-sold-sp),df=f(ex-x.q),base=b+buy;
+var pc=base>0?f(df/base*100):0;
+r.push({n:x.n,df:df,pc:pc,exp:ex,q:x.q})});
+return r}
+MODS.shr=function(){var B=S.sb,h='<div class="card"><b>تنبيه الهدر والتفاوت</b><br><small>اعتمد الجرد في بداية يوم قبل أي حركة، فيقارن البرنامج المتوقع بالموجود فعلا. التنبيه عند تجاوز '+SHT+'%</small><br><button class="b" onclick="shrB()">اعتماد الجرد الحالي</button>';
+if(B)h+='<br><small>نقطة البداية: '+B.d+'</small>';
+h+=lst(shrRows(),function(o){var bad=o.pc>SHT;
+return'<div class="item"><span>'+e(o.n)+' <small>متوقع '+o.exp+' فعلي '+o.q+'</small></span><b style="color:'+(bad?'#b32626':'#000')+'">'+(o.df>0?'نقص ':(o.df<0?'زيادة ':'سليم '))+Math.abs(o.df)+' ('+Math.abs(o.pc)+'%)</b></div>'});
+return h+'</div>'};
+function shrB(){if(!confirm('اعتماد كميات المواد الحالية كنقطة بداية للمقارنة؟'))return;
+var q={};S.items.forEach(function(x){q[x.n]=x.q});S.sb={d:td(),q:q};sv();rl()}
+var oldHomeS=V.home;
+V.home=function(){var h=oldHomeS();if(!on('shr'))return h;
+var a=shrRows().filter(function(o){return o.pc>SHT});
+if(!a.length)return h;
+return'<div class="card" style="border:2px solid #b32626"><b>تنبيه هدر: فوق '+SHT+'%</b>'+a.slice(0,5).map(function(o){return row(e(o.n),'نقص '+o.df+' ('+o.pc+'%)')}).join('')+'</div>'+h};
+</script>
+<style>
+body.dk{background:#000!important;color:#bbb}
+.dk h1{background:#000!important;border-bottom:1px solid #333}
+.dk .card,.dk .bx,.dk nav,.dk .mb{background:#000!important;color:#bbb;border-color:#333}
+.dk .item,.dk .it{border-color:#222}
+.dk input,.dk select,.dk textarea{background:#111;color:#ddd;border-color:#444}
+.dk .tabs button,.dk nav button{background:#000;color:#bbb;border-color:#444}
+.dk small{color:#888}
+</style>
+<script>
+var dkB=null;
+function dkSet(x){document.body.classList.toggle('dk',!!x)}
+function dkAuto(){if(!on('dark')){dkSet(false);return}
+if(S.dkm){dkSet(true);return}
+dkSet(false);
+if(dkB){dkSet(dkB.level<=0.15&&!dkB.charging);return}
+try{if(navigator.getBattery){navigator.getBattery().then(function(b){dkB=b;
+var u=function(){if(on('dark')&&!S.dkm)dkSet(b.level<=0.15&&!b.charging)};
+b.onlevelchange=u;b.onchargingchange=u;u()})}}catch(x){}}
+MODS.dark=function(){return'<div class="card"><b>الوضع الأسود</b><br><small>يتحول تلقائيا عندما ينزل الشحن عن 15 بالمئة، ويوفر بطارية الشاشات من نوع أموليد</small><br><button class="b" onclick="dkT()">'+(S.dkm?'إيقاف الوضع الأسود':'تشغيل الوضع الأسود الآن')+'</button></div>'};
+function dkT(){S.dkm=!S.dkm;sv();rl()}
+var oldHkD=ftHook;
+ftHook=function(){oldHkD();dkAuto()};
+rl();
 </script></body></html>
