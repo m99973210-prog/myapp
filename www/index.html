@@ -772,4 +772,71 @@ S.inv.splice(k,1);
 S.inv.forEach(function(q,i){q.id=S.inv.length-i});
 sv();cl();rl()}
 rl();
+</script>
+<script>
+function OR(a,b){return a?a:b}
+FT.push(['units','وحدات متعددة (قطعة/علبة/كرتونة)','البيع']);
+FT.push(['mix','الدفع المختلط','البيع']);
+FT.push(['spx','أسعار الموردين','أدوات']);
+FT.push(['net','مقاصة الديون','الزبائن']);
+MR.push('spx','net');
+</script>
+<script>
+function unitsOf(x){return OR(x.un,[])}
+var oldSlV2=slV;
+slV=function(){var h=oldSlV2();
+if(!on('units'))return h;
+return h.replace('<input id="sq"','<select id="su" onchange="slU()"><option value="1">وحدة الأساس</option></select><input id="sq"')};
+V.sl=slV;
+function slU(){slQ()}
+var oldSlP=slP;
+slP=function(){oldSlP();if(!on('units'))return;var x=S.items[$('ss').value],u=$('su');if(!u||!x)return;
+var h='<option value="1">'+(x.ub?e(x.ub):'وحدة الأساس')+'</option>';
+unitsOf(x).forEach(function(q){h+='<option value="'+q.f+'">'+e(q.n)+' ('+q.f+')</option>'});u.innerHTML=h};
+var oldAddS2=addS;
+addS=function(){if(!on('units')){oldAddS2();return}
+var u=$('su'),fc=u?nz(u.value):1,q=$('sq'),p=$('sp'),oq=nz(q.value),op=nz(p.value);
+if(fc>1){q.value=f(oq*fc);p.value=f(op/fc)}
+oldAddS2();if(fc>1){$('sp').value=op;$('sq').value=''}};
+MODS.units=function(){return'<div class="card"><b>الوحدات المتعددة</b><br><small>مثال: علبة = 12 قطعة. السعر المكتوب في البيع هو سعر الوحدة المختارة.</small><br><button class="b" onclick="unN()">إضافة وحدة لمادة</button>'+lst(S.items.filter(function(x){return unitsOf(x).length}),function(x){return'<div class="it"><b>'+e(x.n)+'</b><br>'+unitsOf(x).map(function(q){return e(q.n)+' = '+q.f}).join(' - ')+'</div>'})+'</div>'};
+MR.push('units');
+function unN(){if(!S.items.length){alert('لا توجد مواد');return}
+ask('وحدة جديدة',[{k:'i',l:'المادة',o:opts(S.items)},{k:'n',l:'اسم الوحدة (علبة، كرتونة)'},{k:'f',l:'تساوي كم من وحدة الأساس',t:'number'}],function(v){
+if(v.n===''){return}if(v.f<=1){alert('الرقم يجب أن يكون أكبر من 1');return}
+var x=S.items[v.i];if(!x.un){x.un=[]}x.un.push({n:v.n,f:v.f});sv();rl()})}
+</script>
+<script>
+var oldSlR3=slR;
+slR=function(){var w=$('smw')?$('smw').value:'';oldSlR3();
+if(!on('mix'))return;var sd=$('sd');if(!sd)return;
+sd.insertAdjacentHTML('afterend','<input id="smw" type="number" inputmode="decimal" placeholder="مبلغ يدفع من المحفظة (والباقي حسب الطريقة)">');
+if(w!==''){$('smw').value=w}};
+var oldRecS3=recS;
+recS=function(){if(!on('mix')){oldRecS3();return}
+var w=nz($('smw')?$('smw').value:0);
+if(w<=0){oldRecS3();return}
+var m=$('sm').value;if(m=='wal'){oldRecS3();return}
+var n=S.inv.length;oldRecS3();
+if(S.inv.length>n){var v=S.inv[0],mv=Math.min(w,nz(v.pd));
+if(mv>0){am('cash',-mv,'تعديل دفع مختلط #'+v.id);am('wal',mv,'دفع مختلط محفظة #'+v.id);v.mw=mv;sv();rl()}}};
+</script>
+<script>
+function spHist(){var m={};S.inv.forEach(function(v){if(v.t!='b')return;v.l.forEach(function(l){
+if(!m[l.n])m[l.n]=[];m[l.n].push({d:v.d,p:l.p,s:OR(v.pn,'بدون مورد')})})});return m}
+MODS.spx=function(){var m=spHist(),ks=Object.keys(m),h='<div class="card"><b>أسعار الموردين</b>';
+if(!ks.length){return h+'<br><small>لا توجد فواتير شراء</small></div>'}
+ks.forEach(function(k){var a=m[k],best=a.reduce(function(x,y){return y.p<x.p?y:x}),last=a[0];
+h+='<div class="it"><b>'+e(k)+'</b><br>آخر سعر: '+last.p+' ('+e(last.s)+')<br>الأرخص: <b>'+best.p+'</b> ('+e(best.s)+' '+best.d+')'+(last.p>best.p?'<br><small style="color:#b32626">يوجد مورد أرخص بـ '+Math.round((last.p-best.p)/last.p*100)+'%</small>':'')+'</div>'});
+return h+'</div>'};
+var oldAddL3=addL;
+addL=function(){oldAddL3();if(!on('spx')||SL)return;var l=cart[cart.length-1];if(!l)return;
+var a=spHist()[l.n];if(!a)return;var b=a.reduce(function(x,y){return y.p<x.p?y:x});
+if(l.p>b.p)alert('تنبيه: '+l.n+' اشتريته سابقا بـ '+b.p+' من '+b.s)};
+MODS.net=function(){var h='<div class="card"><b>مقاصة الديون</b><br><small>شخص زبون ومورد معا بنفس الاسم</small>',n=0;
+S.cus.forEach(function(c){var s=S.sup.filter(function(q){return q.n==c.n})[0];if(!s||c.bal<=0||s.bal<=0)return;n++;
+var a=Math.min(c.bal,s.bal);h+='<div class="item"><span>'+e(c.n)+' عليه '+c.bal+' وله '+s.bal+'</span><button class="b" onclick="netDo(\''+c.n.replace(/'/g,'')+'\')">مقاصة '+a+'</button></div>'});
+if(!n){h+='<br><small>لا توجد حالات</small>'}return h+'</div>'};
+function netDo(nm){var c=S.cus.filter(function(q){return q.n==nm})[0],s=S.sup.filter(function(q){return q.n==nm})[0];if(!c||!s)return;
+var a=Math.min(c.bal,s.bal);if(!confirm('مقاصة '+a+' بين حسابي الزبون والمورد؟'))return;c.bal=f(c.bal-a);s.bal=f(s.bal-a);sv();rl()}
+rl();
 </script></body></html>
