@@ -1034,4 +1034,98 @@ function dkT(){S.dkm=!S.dkm;sv();rl()}
 var oldHkD=ftHook;
 ftHook=function(){oldHkD();dkAuto()};
 rl();
+</script>
+<script>
+FT.push(['war','سجل الضمان والرقم التسلسلي','أدوات']);
+FT.push(['lost','دفتر المفقودات والأمانات','أدوات']);
+FT.push(['prt','تقرير للطباعة والتصدير','التقارير']);
+FT.push(['vq','المساعد الصوتي','أدوات']);
+MR.push('war','lost','prt','vq');
+function wDays(x){var t0=new Date();t0.setHours(0,0,0,0);return Math.round((new Date(x.e+'T00:00:00')-t0)/86400000)}
+function wRow(x,i){var d=wDays(x);
+return'<div class="it"><b>'+e(x.n)+'</b> <small>رقم '+e(x.s)+'</small><br>الزبون: '+e(x.c)+' - من '+x.d+' إلى '+x.e+'<br><small style="color:'+(d<0?'#b32626':'#1b7a3a')+'">'+(d<0?'انتهى الضمان':'باقي '+d+' يوم')+'</small> <button class="b r" onclick="waD('+i+')">حذف</button></div>'}
+MODS.war=function(){var h='<div class="card"><b>سجل الضمان</b><br><button class="b" onclick="waN()">+ تسجيل ضمان</button> <button class="b g" onclick="waS()">بحث بالرقم التسلسلي</button></div>';
+h+='<div class="card">'+lst(OR(S.wr,[]),function(x){return wRow(x,S.wr.indexOf(x))})+'</div>';
+return h};
+function waN(){ask('ضمان جديد',[{k:'n',l:'الجهاز'},{k:'s',l:'الرقم التسلسلي'},{k:'c',l:'اسم الزبون'},{k:'m',l:'مدة الضمان بالأشهر',t:'number'}],function(v){
+if(v.n===''){return}
+if(v.m<=0){alert('اكتب مدة الضمان');return}
+var d=new Date();d.setMonth(d.getMonth()+Math.round(v.m));
+var en=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+if(!S.wr)S.wr=[];
+S.wr.unshift({n:v.n,s:v.s,c:v.c,d:td(),e:en});sv();rl()})}
+function waD(i){if(confirm('حذف هذا السجل؟')){S.wr.splice(i,1);sv();rl()}}
+function waS(){ask('بحث',[{k:'q',l:'الرقم التسلسلي أو جزء منه'}],function(v){
+var q=v.q.trim().toLowerCase();if(q===''){return}
+var r=OR(S.wr,[]).filter(function(x){return String(x.s).toLowerCase().indexOf(q)>=0});
+M('<h3>نتيجة البحث</h3>'+lst(r,function(x){return wRow(x,S.wr.indexOf(x))})+'<br><button class="b g" onclick="cl()">إغلاق</button>')})}
+</script>
+<script>
+MODS.lost=function(){var h='<div class="card"><b>دفتر المفقودات والأمانات</b><br><small>سجّل أي غرض نسيه زبون في المحل</small>';
+h+='<input id="ln" placeholder="وصف الغرض (مثلا: مفاتيح)"><input id="lw" placeholder="اسم أو هاتف صاحبه (إن عُرف)">';
+h+='<label>صورة (اختياري)</label><input id="lf" type="file" accept="image/*">';
+h+='<button class="b" onclick="loAdd()">حفظ</button></div>';
+h+='<div class="card">'+lst(OR(S.lo,[]),function(x){var i=S.lo.indexOf(x);
+return'<div class="it"><b>'+e(x.n)+'</b> <small>'+x.d+'</small><br>صاحبه: '+e(OR(x.w,'غير معروف'))+'<br>'
++(x.dn?'<small style="color:#1b7a3a">سُلّم بتاريخ '+x.dn+'</small>':'<button class="b" onclick="loDone('+i+')">تم التسليم</button>')
++(x.im?' <button class="b g" onclick="loImg('+i+')">الصورة</button>':'')+' <button class="b r" onclick="loDel('+i+')">حذف</button></div>'})+'</div>';
+return h};
+function loSave(n,w,im){if(!S.lo)S.lo=[];
+S.lo.unshift({n:n,w:w,d:td(),im:im,dn:''});
+try{localStorage.setItem('alh',JSON.stringify(S))}catch(er){S.lo.shift();alert('الذاكرة ممتلئة. احذف صورا قديمة');return}
+rl()}
+function loAdd(){var n=$('ln').value.trim(),w=$('lw').value.trim(),fl=$('lf').files[0];
+if(n===''){alert('اكتب وصف الغرض');return}
+if(!fl){loSave(n,w,'');return}
+var rd=new FileReader();
+rd.onload=function(){var im=new Image();
+im.onload=function(){var k=Math.min(1,500/im.width),cv=document.createElement('canvas');
+cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+loSave(n,w,cv.toDataURL('image/jpeg',0.5))};
+im.src=rd.result};
+rd.readAsDataURL(fl)}
+function loDone(i){S.lo[i].dn=td();sv();rl()}
+function loImg(i){M('<img src="'+S.lo[i].im+'" style="max-width:100%"><br><button class="b g" onclick="cl()">إغلاق</button>')}
+function loDel(i){if(confirm('حذف السجل؟')){S.lo.splice(i,1);sv();rl()}}
+</script>
+<script>
+function rptBody(){var m=monStat(mk()),st=0;
+S.items.forEach(function(x){st+=x.q*x.c});
+var h='<h2 style="text-align:center">'+e(OR(S.sn,'alhasib'))+'</h2><h3 style="text-align:center">تقرير شهر '+mk()+'</h3>';
+h+=row('المبيعات',m.sales)+row('الربح قبل الخصم',m.pf)+row('المصاريف',m.ex)+row('الثابت (÷30)',m.fx)+row('صافي الربح',m.net)+row('السحوبات',m.wd);
+h+='<hr>'+row('النقد في الدرج',S.cash)+row('المحفظة',S.wal)+row('قيمة البضاعة بالكلفة',f(st))+row('ديون الزبائن',sum(S.cus))+row('ديون الموردين',sum(S.sup));
+h+='<hr><b>اليومي</b>';
+h+=m.rows.slice().reverse().map(function(r){var s=r.s;return row(r.d,'مبيعات '+s.sales+' - صافي '+s.net)}).join('');
+return h}
+MODS.prt=function(){return'<div class="card"><b>تقرير الشهر</b><br><small>اسم المحل يظهر في رأس التقرير</small><br><button class="b g" onclick="rpN()">اسم المحل</button> <button class="b" onclick="rpShow()">عرض وطباعة</button><br><button class="b" onclick="rpFile()">تصدير ملف يفتح بالمتصفح</button> <button class="b" onclick="rpTxt()">مشاركة كنص</button></div>'};
+function rpN(){ask('اسم المحل',[{k:'n',l:'الاسم',v:OR(S.sn,'')}],function(v){S.sn=v.n.trim();sv();rl()})}
+function rpShow(){M('<div id="pr">'+rptBody()+'</div><br><button class="b" onclick="window.print()">طباعة</button> <button class="b g" onclick="cl()">إغلاق</button>')}
+function rpFile(){fileOut('report-'+mk()+'.html','<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><style>.item{display:flex;justify-content:space-between;border-bottom:1px solid #ccc;padding:4px}body{font-family:sans-serif;max-width:700px;margin:auto}</style></head><body>'+rptBody()+'</body></html>','text/html')}
+function rpTxt(){var m=monStat(mk());
+var t=OR(S.sn,'alhasib')+'\nتقرير '+mk()+'\nالمبيعات: '+m.sales+'\nالربح: '+m.pf+'\nالمصاريف: '+m.ex+'\nصافي الربح: '+m.net+'\nالنقد: '+S.cash+'\nالمحفظة: '+S.wal+'\nديون الزبائن: '+sum(S.cus)+'\nديون الموردين: '+sum(S.sup);
+if(navigator.share){navigator.share({text:t}).catch(function(){})}else{cp(t)}}
+</script>
+<script>
+function vqAns(q){q=q.replace(/ة/g,'ه').replace(/أ/g,'ا').replace(/إ/g,'ا');
+var t=dayStat(td()),m=monStat(mk());
+if(q.indexOf('تاخر')>=0){var d=dueList();return d.length?'الزبائن المتأخرون: '+d.map(function(x){return x.n+' '+x.b}).join('، '):'لا يوجد متأخرون'}
+if(q.indexOf('ديون')>=0){return'ديون الزبائن '+sum(S.cus)+' وديون الموردين '+sum(S.sup)}
+if(q.indexOf('دين')>=0){return'ديون الزبائن '+sum(S.cus)+' وديون الموردين '+sum(S.sup)}
+if(q.indexOf('ربح')>=0){return q.indexOf('شهر')>=0?'صافي ربح الشهر '+m.net:'صافي ربح اليوم '+t.net}
+if(q.indexOf('مبيع')>=0){return q.indexOf('شهر')>=0?'مبيعات الشهر '+m.sales:'مبيعات اليوم '+t.sales}
+if(q.indexOf('مصروف')>=0){return q.indexOf('شهر')>=0?'مصاريف الشهر '+m.ex:'مصاريف اليوم '+t.ex}
+if(q.indexOf('صندوق')>=0){return'الدرج '+S.cash+' والمحفظة '+S.wal}
+if(q.indexOf('درج')>=0){return'الدرج '+S.cash+' والمحفظة '+S.wal}
+if(q.indexOf('مخزون')>=0){var st=0;S.items.forEach(function(x){st+=x.q*x.c});return'قيمة المخزون '+f(st)+' في '+S.items.length+' مادة'}
+return'لم أفهم السؤال. جرّب: مبيعات اليوم، ربح الشهر، الديون، المتأخرون، الصندوق، المخزون'}
+MODS.vq=function(){return'<div class="card"><b>المساعد الصوتي</b><br><small>اسأل بصوتك أو اكتب السؤال</small><input id="vqi" placeholder="مثلا: كم ربحت اليوم؟"><button class="b" onclick="vqGo()">اسأل</button> <button class="b g" onclick="vqMic()">🎤 تحدث</button><div id="vqo" style="margin-top:8px;font-weight:bold"></div></div>'};
+function vqGo(){var a=vqAns($('vqi').value);$('vqo').textContent=a;
+try{var u=new SpeechSynthesisUtterance(a);u.lang='ar';speechSynthesis.speak(u)}catch(x){}}
+function vqMic(){var SR=OR(window.SpeechRecognition,window.webkitSpeechRecognition);
+if(!SR){alert('التعرف على الصوت غير متاح على هذا الهاتف. اكتب السؤال');return}
+try{var r=new SR();r.lang='ar-SA';
+r.onresult=function(ev){$('vqi').value=ev.results[0][0].transcript;vqGo()};
+r.onerror=function(){alert('تعذر التسجيل. اكتب السؤال')};
+r.start()}catch(x){alert('تعذر تشغيل الميكروفون. اكتب السؤال')}}
+rl();
 </script></body></html>
