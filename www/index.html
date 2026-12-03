@@ -839,4 +839,95 @@ if(!n){h+='<br><small>لا توجد حالات</small>'}return h+'</div>'};
 function netDo(nm){var c=S.cus.filter(function(q){return q.n==nm})[0],s=S.sup.filter(function(q){return q.n==nm})[0];if(!c||!s)return;
 var a=Math.min(c.bal,s.bal);if(!confirm('مقاصة '+a+' بين حسابي الزبون والمورد؟'))return;c.bal=f(c.bal-a);s.bal=f(s.bal-a);sv();rl()}
 rl();
+</script>
+<script src="qr.js"></script>
+<script>
+FT.push(['qri','فاتورة QR','البيع']);
+FT.push(['sig','توقيع استلام الفاتورة','البيع']);
+FT.push(['vault','الخزنة الرقمية للوثائق','أدوات']);
+FT.push(['rf','كوبونات الإحالة','الزبائن']);
+MR.push('vault','rf');
+function qrImg(t){try{var q=qrcode(0,'M');q.addData(t);q.make();return q.createDataURL(4,2)}catch(x){return''}}
+var oldShowQ=showInv;
+showInv=function(k){oldShowQ(k);if(!on('qri'))return;
+var v=S.inv[k],mb=document.querySelector('#md .mb');
+if(!v)return;if(!mb)return;
+var im=qrImg('ALH;'+v.id+';'+v.d+';'+v.tot);
+if(im!=='')mb.insertAdjacentHTML('beforeend','<div style="text-align:center"><img src="'+im+'" style="width:140px"></div>')};
+</script>
+<script>
+var sgF=false;
+function sgOpen(k){sgF=false;
+M('<h3>توقيع الاستلام</h3><canvas id="sgc" width="300" height="140" style="border:2px solid #333;background:#fff;touch-action:none;width:100%"></canvas><br><button class="b" onclick="sgSave('+k+')">حفظ</button> <button class="b g" onclick="sgClr()">مسح</button> <button class="b g" onclick="showInv('+k+')">رجوع</button>');
+var c=$('sgc'),x=c.getContext('2d'),dr=false;x.lineWidth=2;x.lineCap='round';
+function p(ev){var r=c.getBoundingClientRect();return[(ev.clientX-r.left)*c.width/r.width,(ev.clientY-r.top)*c.height/r.height]}
+c.onpointerdown=function(ev){dr=true;var a=p(ev);x.beginPath();x.moveTo(a[0],a[1]);c.setPointerCapture(ev.pointerId)};
+c.onpointermove=function(ev){if(!dr)return;var a=p(ev);x.lineTo(a[0],a[1]);x.stroke();sgF=true};
+c.onpointerup=function(){dr=false}}
+function sgClr(){var c=$('sgc');c.getContext('2d').clearRect(0,0,c.width,c.height);sgF=false}
+function sgSave(k){if(!sgF){alert('وقّع أولا');return}S.inv[k].sig=$('sgc').toDataURL('image/png');sv();showInv(k)}
+var oldShowG=showInv;
+showInv=function(k){oldShowG(k);if(!on('sig'))return;
+var v=S.inv[k],mb=document.querySelector('#md .mb');
+if(!v)return;if(!mb)return;
+var h='';
+if(v.sig)h+='<div>توقيع المستلم:<br><img src="'+v.sig+'" style="width:160px;border:1px solid #ccc"></div>';
+h+='<button class="b g" onclick="sgOpen('+k+')">'+(v.sig?'إعادة التوقيع':'توقيع الاستلام')+'</button>';
+mb.insertAdjacentHTML('beforeend',h)};
+</script>
+<script>
+function vtDays(x){var t0=new Date();t0.setHours(0,0,0,0);return Math.round((new Date(x.x+'T00:00:00')-t0)/86400000)}
+MODS.vault=function(){var h='<div class="card"><b>الخزنة الرقمية للوثائق</b><br><small>صور العقود والتراخيص مع تنبيه قبل الانتهاء</small>';
+h+='<input id="vn" placeholder="اسم الوثيقة"><label>تاريخ الانتهاء (اختياري)</label><input id="vd" type="date">';
+h+='<label>صورة الوثيقة</label><input id="vf" type="file" accept="image/*" onchange="vtAdd(this)"></div>';
+h+='<div class="card">'+lst(S.vt?S.vt:[],function(x){var i=S.vt.indexOf(x),s='';
+if(x.x){var d=vtDays(x);s='<small style="color:'+(d<=30?'#b32626':'#555')+'">'+(d<0?'منتهية':'باقي '+d+' يوم')+'</small>'}
+return'<div class="it"><b>'+e(x.n)+'</b> '+s+'<br><button class="b" onclick="vtShow('+i+')">عرض</button><button class="b r" onclick="vtDel('+i+')">حذف</button></div>'})+'</div>';
+return h};
+function vtAdd(inp){var fl=inp.files[0];if(!fl)return;
+var n=$('vn').value.trim(),d=$('vd').value;
+if(n===''){alert('اكتب اسم الوثيقة أولا');inp.value='';return}
+var rd=new FileReader();
+rd.onload=function(){var im=new Image();
+im.onload=function(){var k=Math.min(1,700/im.width),cv=document.createElement('canvas');
+cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+if(!S.vt)S.vt=[];
+S.vt.unshift({n:n,x:d,im:cv.toDataURL('image/jpeg',0.6)});
+try{localStorage.setItem('alh',JSON.stringify(S))}catch(er){S.vt.shift();alert('الذاكرة ممتلئة. احذف وثائق قديمة');return}
+rl()};
+im.src=rd.result};
+rd.readAsDataURL(fl)}
+function vtShow(i){var x=S.vt[i];M('<h3>'+e(x.n)+'</h3><img src="'+x.im+'" style="max-width:100%"><br><button class="b g" onclick="cl()">إغلاق</button>')}
+function vtDel(i){if(confirm('حذف الوثيقة؟')){S.vt.splice(i,1);sv();rl()}}
+var oldHomeV=V.home;
+V.home=function(){var h=oldHomeV();if(!on('vault'))return h;
+var a=(S.vt?S.vt:[]).filter(function(x){return x.x&&vtDays(x)<=30});
+if(!a.length)return h;
+return'<div class="card" style="border:2px solid #b32626"><b>وثائق تقترب من الانتهاء</b>'+a.map(function(x){var d=vtDays(x);return row(e(x.n),d<0?'منتهية':'باقي '+d+' يوم')}).join('')+'</div>'+h};
+</script>
+<script>
+MODS.rf=function(){var h='<div class="card"><b>كوبونات الإحالة</b><br>مكافأة كل طرف: <b>'+nz(S.rfv)+'</b><br><button class="b" onclick="rfV()">تحديد القيمة</button> <button class="b g" onclick="rfU()">استخدام كود</button></div>';
+h+='<div class="card"><b>الزبائن</b>'+lst(S.cus,function(c){var i=S.cus.indexOf(c);
+return'<div class="it"><b>'+e(c.n)+'</b> رصيد '+f(nz(c.pts))+'<br><button class="b" onclick="rfN('+i+')">كود إحالة</button> <button class="b g" onclick="ptU('+i+')">صرف الرصيد</button></div>'})+'</div>';
+return h};
+function rfV(){ask('قيمة المكافأة',[{k:'r',l:'المبلغ لكل من الطرفين',t:'number',v:nz(S.rfv)}],function(v){S.rfv=v.r;sv();rl()})}
+function rfN(i){var c=S.cus[i];if(!S.rf)S.rf=[];
+var r=S.rf.filter(function(q){return q.o==c.n})[0];
+if(!r){r={c:'R'+String(Math.floor(Math.random()*900000)+100000),o:c.n};S.rf.push(r);sv()}
+bc(r.c,'إحالة '+c.n)}
+function rfU(){ask('استخدام كود إحالة',[{k:'c',l:'الكود'},{k:'f',l:'اسم الصديق صاحب الطلب'}],function(v){
+if(nz(S.rfv)<=0){alert('حدد قيمة المكافأة أولا');return}
+var r=(S.rf?S.rf:[]).filter(function(q){return q.c==v.c.trim().toUpperCase()})[0];
+if(!r){alert('الكود غير موجود');return}
+var fr=v.f.trim();if(fr===''){return}
+if(fr==r.o){alert('لا يمكن استخدام كودك الخاص');return}
+if(!S.rfu)S.rfu=[];
+if(S.rfu.indexOf(fr)>=0){alert('هذا الزبون استخدم كود إحالة سابقا');return}
+var ow=S.cus.filter(function(q){return q.n==r.o})[0];
+var fc=S.cus.filter(function(q){return q.n==fr})[0];
+if(!fc){fc={n:fr,ph:'',bal:0};S.cus.push(fc)}
+if(ow){ow.pts=f(nz(ow.pts)+S.rfv)}
+fc.pts=f(nz(fc.pts)+S.rfv);
+S.rfu.push(fr);sv();rl();alert('تمت إضافة '+S.rfv+' لرصيد '+r.o+' و'+fr)})}
+rl();
 </script></body></html>
