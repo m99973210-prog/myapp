@@ -15,7 +15,9 @@
     "@capacitor/cli": "^6.2.4",
     "@capacitor/core": "^6.2.4",
     "@capacitor/device": "^6.0.3",
+    "html2canvas": "^1.4.1",
     "html5-qrcode": "^2.3.8",
+    "jspdf": "^4.2.1",
     "qrcode-generator": "^2.0.4"
   }
 }
