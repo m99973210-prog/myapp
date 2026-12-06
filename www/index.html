@@ -1421,7 +1421,7 @@ V.sl=slV3;
 function pdfPrint(){var el=document.querySelector('#md .mb');if(!el){alert('لا توجد فاتورة مفتوحة');return}
 var w=window.open('','_blank');
 if(!w){window.print();return}
-w.document.write('<html dir="rtl"><head><meta charset="utf-8"></head><body>'+el.innerHTML+'</body></html>');w.document.close();w.print()}
+w.document.write('<html dir="rtl"><head><meta charset="utf-8"></head><body>'+el.innerHTML+'');w.document.close();w.print()}
 function pdfShare(){var el=document.querySelector('#md .mb');
 if(!el){alert('لا توجد فاتورة مفتوحة');return}
 alert('جاري تجهيز PDF...');
@@ -1463,5 +1463,76 @@ return'<div class="card"><b>الملخص</b>'+row('اليوم: مبيعات '+t.
 var oldSetH=setV;
 setV=function(){var h=oldSetH();return h+((isAdm()||!S.ah)?'<div class="card"><label><input type="checkbox" style="width:auto" '+(S.hp?'checked ':'')+'onchange="togHp()"> إخفاء الأرباح والمخزون عن المستخدمين</label></div>':'')};
 V.st=setV;
+rl();
+</script>
+<script>
+function hideP(){return !!S.hp&&!isAdm()}
+function blocked(){return '<div class="card"><b>هذا القسم للمدير فقط</b></div>'}
+['rp','zk','hl'].forEach(function(k){var o=MODS[k];if(o){MODS[k]=function(){return hideP()?blocked():o()}}});
+var oldRpV=V.rp;
+V.rp=function(){return hideP()?blocked():oldRpV()};
+var oldCsV=V.cs;
+V.cs=function(){var h=oldCsV();if(!hideP())return h;
+h=h.replace(/<h3>صافي المحل[^<]*<\/h3>/,'').replace(/<div class="item"><span>(قيمة البضاعة|ديون الزبائن|ديون الموردين)[^]*?<\/div>/g,'');
+return h};
+var oldHomeH=V.home;
+V.home=function(){var h=oldHomeH();return hideP()?h.replace(/<div class="bx">(صافي|ربح|قيمة المخزون|خصم)[^]*?<\/div>/g,''):h};
+var oldSlTH=slT;
+slT=function(){var h=oldSlTH();if(!hideP())return h;
+return h.replace(/<th>الربح<\/th>/,'<th class="hp"></th>')};
+</script>
+<script>
+function blindOn(){return on('blind')&&!isAdm()&&CU}
+var oldCsB=V.cs;
+V.cs=function(){var h=oldCsB();if(!blindOn())return h;
+return h.replace(/<div class="item"><span>النقد في الدرج[^]*?<\/div>/,'').replace(/<div class="bx">الدرج النقدي[^]*?<\/div>/,'')};
+var oldHomeB=V.home;
+V.home=function(){var h=oldHomeB();if(!blindOn())return h;
+return h.replace(/<div class="bx">الدرج النقدي[^]*?<\/div>/,'')};
+function cashNow(){return S.cash}
+function closeShift(){var u=CU;if(!u||u.r!='u'){return false}
+if(!on('blind')){return false}
+ask('إغلاق ورديتك. أدخل النقد المعدود في الدرج',[{k:'c',l:'المبلغ المعدود',t:'number'}],function(v){
+var exp=cashNow(),df=f(v.c-exp);
+if(df!==0){
+if(!S.al)S.al=[];
+S.al.unshift({d:new Date().toLocaleString(),t:'فرق إغلاق: المستخدم '+u.n+' عد '+v.c+' والمتوقع '+exp+' ('+(df<0?'عجز ':'زيادة ')+Math.abs(df)+')'});
+S.al=S.al.slice(0,300);
+if(!S.sf)S.sf=[];
+S.sf.unshift({d:td(),u:u.n,c:v.c,e:exp,df:df,seen:false})}
+sv();finishOut()});
+return true}
+function finishOut(){if(CU&&CU.r=='u')usrAcc();CU=null;if(needLogin())lgScreen('تسجيل الدخول');else rl()}
+lgOut=function(){if(CU&&CU.r=='u'&&on('blind')){closeShift();return}finishOut()};
+</script>
+<script>
+function sfNew(){return OR(S.sf,[]).filter(function(x){return !x.seen})}
+function sfSeen(){OR(S.sf,[]).forEach(function(x){x.seen=true});sv();rl()}
+var oldHomeS2=V.home;
+V.home=function(){var h=oldHomeS2();if(!isAdm())return h;
+var a=sfNew();if(!a.length)return h;
+var r=a.map(function(x){return'<div class="item"><span>'+e(x.u)+' '+x.d+'<br><small>عد '+x.c+' والمتوقع '+x.e+'</small></span><b style="color:'+(x.df<0?'#b32626':'#1b7a3a')+'">'+(x.df<0?'عجز ':'زيادة ')+Math.abs(x.df)+'</b></div>'}).join('');
+return'<div class="card" style="border:2px solid #b32626"><b>فروق إغلاق الدرج</b>'+r+'<button class="b g" onclick="sfSeen()">تمت المراجعة</button></div>'+h};
+</script>
+<script>
+var pdfStep='';
+function pdfMsg(t){pdfStep=t;var m=$('pdm');if(!m){var mb=document.querySelector('#md .mb');if(!mb)return;mb.insertAdjacentHTML('afterbegin','<div id="pdm" style="background:#fffbe6;padding:6px;font-size:13px"></div>');m=$('pdm')}if(m)m.textContent=t}
+function pdfShare(){var el=document.querySelector('#md .mb');
+if(!el){alert('لا توجد فاتورة مفتوحة');return}
+var done=false;
+pdfMsg('1) بدء التجهيز');
+var tm=setTimeout(function(){if(!done)pdfMsg('توقف عند: '+pdfStep+' (أرسل لي هذا النص)')},12000);
+needPdf(function(){
+pdfMsg('2) المكتبات حملت: صورة='+(!!window.html2canvas)+' pdf='+(!!window.jspdf));
+if(!window.html2canvas){return}
+if(!window.jspdf){return}
+html2canvas(el,{scale:1.2,backgroundColor:'#ffffff',logging:false}).then(function(cv){
+pdfMsg('3) تم تصوير الفاتورة '+cv.width+'x'+cv.height);
+try{var P=window.jspdf.jsPDF,w=cv.width,h=cv.height,d=new P({unit:'px',format:[w,h],orientation:w>h?'l':'p'});
+d.addImage(cv.toDataURL('image/jpeg',0.9),'JPEG',0,0,w,h);
+pdfMsg('4) تم إنشاء الملف، جاري المشاركة');
+var bl=d.output('blob');done=true;clearTimeout(tm);
+pdfOut(bl,'alhasib-'+td()+'.pdf');pdfMsg('5) أُرسل للمشاركة')}catch(er){pdfMsg('فشل الإنشاء: '+er.message)}
+}).catch(function(er){pdfMsg('فشل التصوير: '+er)})})}
 rl();
 </script></body></html>
