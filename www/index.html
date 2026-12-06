@@ -1546,4 +1546,94 @@ pdfMsg('6) كُتب الملف، فتح المشاركة');
 return P.Share.share({title:nm,url:r.uri,dialogTitle:'مشاركة الفاتورة'})
 }).catch(function(er){pdfMsg('فشلت المشاركة: '+(er&&er.message?er.message:er))})})}
 rl();
+</script>
+<script>
+FT.push(['alk','قفل التطبيق بالرمز','الحماية']);
+FT.push(['enc','تشفير النسخ الاحتياطية','الحماية']);
+FT.push(['mor','ملخص الصباح','التقارير']);
+FT.push(['stm','كشف حساب الزبون','الزبائن']);
+MR.push('alk','enc','stm');
+var LKT=60000;
+function alkNeed(){return on('alk')&&!!S.alp}
+function alkShow(){if(!alkNeed())return;var o=$('alo');
+if(!o){o=document.createElement('div');o.id='alo';
+o.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:#1e3a8a;color:#fff;z-index:95;padding:30px;text-align:center';
+document.body.appendChild(o)}
+o.innerHTML='<h2>alhasib</h2><p>أدخل رمز القفل</p><input id="alv" type="password" inputmode="numeric" placeholder="الرمز"><button class="b" onclick="alkGo()">فتح</button>';
+o.style.display='block'}
+function alkGo(){if(hsh($('alv').value)===S.alp){$('alo').style.display='none';lastOut=0}else{alert('الرمز غير صحيح')}}
+var lastOut=0;
+document.addEventListener('visibilitychange',function(){
+if(document.hidden){lastOut=Date.now()}
+else{if(alkNeed()&&lastOut>0&&Date.now()-lastOut>LKT)alkShow()}});
+MODS.alk=function(){return'<div class="card"><b>قفل التطبيق</b><br>الحالة: '+(S.alp?'مفعّل':'غير محدد')+'<br><small>يُطلب الرمز عند فتح التطبيق وبعد دقيقة في الخلفية</small><br><button class="b" onclick="alkSet()">تحديد أو تغيير الرمز</button> <button class="b r" onclick="alkOff()">إلغاء الرمز</button></div>'};
+function alkSet(){ask('رمز القفل',[{k:'p',l:'الرمز الجديد',t:'password'},{k:'q',l:'تأكيد الرمز',t:'password'}],function(v){
+if(v.p===''){alert('اكتب رمزا');return}
+if(v.p!==v.q){alert('الرمزان مختلفان');return}
+S.alp=hsh(v.p);sv();rl();alert('تم حفظ الرمز')})}
+function alkOff(){if(!S.alp)return;ask('أدخل الرمز الحالي',[{k:'p',l:'الرمز',t:'password'}],function(v){
+if(hsh(v.p)===S.alp){S.alp='';sv();rl()}else{alert('الرمز غير صحيح')}})}
+if(alkNeed())alkShow();
+</script>
+<script>
+function u8b(s){var r=atob(s),a=new Uint8Array(r.length),i;for(i=0;i<r.length;i++)a[i]=r.charCodeAt(i);return a}
+function b8u(a){var s='',i;for(i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
+function encKey(pw,salt){return crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']).then(function(k){
+return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:100000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])})}
+function encTxt(txt,pw){var salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+return encKey(pw,salt).then(function(k){return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,new TextEncoder().encode(txt))}).then(function(c){
+return JSON.stringify({alhenc:1,s:b8u(salt),i:b8u(iv),d:b8u(new Uint8Array(c))})})}
+function decTxt(obj,pw){return encKey(pw,u8b(obj.s)).then(function(k){return crypto.subtle.decrypt({name:'AES-GCM',iv:u8b(obj.i)},k,u8b(obj.d))}).then(function(p){return new TextDecoder().decode(p)})}
+function encOn(){return on('enc')&&!!S.ep}
+function encPw(){return S.epw}
+MODS.enc=function(){return'<div class="card"><b>تشفير النسخ</b><br>الحالة: '+(S.ep?'مفعّل':'غير محدد')+'<br><small>تنبيه: نسيان كلمة السر يعني ضياع النسخ نهائيا</small><br><button class="b" onclick="encSet()">تحديد كلمة السر</button> <button class="b r" onclick="encOff()">إلغاء التشفير</button></div>'};
+function encSet(){ask('كلمة سر النسخ',[{k:'p',l:'الكلمة',t:'password'},{k:'q',l:'تأكيد',t:'password'}],function(v){
+if(v.p.length<4){alert('الكلمة قصيرة');return}
+if(v.p!==v.q){alert('الكلمتان مختلفتان');return}
+S.ep=hsh(v.p);S.epw=v.p;sv();rl();alert('تم. احفظ الكلمة في مكان آمن')})}
+function encOff(){S.ep='';S.epw='';sv();rl()}
+</script>
+<script>
+function bkText(cb){var t=B();if(!encOn()){cb(t);return}
+encTxt(t,encPw()).then(cb).catch(function(){cb(t)})}
+tgS=function(q){if(S.tmode){if(!q)alert('الإرسال متوقف في وضع التدريب');return}
+if(!S.tg){if(!q)alert('احفظ التوكن ومعرف المحادثة أولا');return}
+if(!S.chat){if(!q)alert('احفظ التوكن ومعرف المحادثة أولا');return}
+bkText(function(txt){var u='https://api.telegram.org/bot'+S.tg+'/',fd=new FormData(),d=new Date();
+fd.append('chat_id',S.chat);
+fd.append('document',new Blob([txt],{type:'application/json'}),'alhasib-'+td()+'-'+d.getHours()+'h'+d.getMinutes()+'.json');
+fetch(u+'sendDocument',{method:'POST',body:fd}).then(function(r){return r.json()}).then(function(j){
+if(j.ok){S.lb=td();S.lbt=Date.now();sv();
+var p=new FormData();p.append('chat_id',S.chat);p.append('message_id',j.result.message_id);p.append('disable_notification','true');
+fetch(u+'pinChatMessage',{method:'POST',body:p});
+if(!q)alert('تم الإرسال')}else{if(!q)alert('فشل: '+j.description)}}).catch(function(){if(!q)alert('تعذر الاتصال')})})};
+function badBk(o){if(!o)return true;if(!Array.isArray(o.items))return true;if(!Array.isArray(o.inv))return true;if(!Array.isArray(o.cus))return true;return false}
+function applyBk(t){var o;try{o=JSON.parse(t)}catch(x){alert('الملف تالف');return}
+if(o.alhenc){ask('النسخة مشفرة. أدخل كلمة السر',[{k:'p',l:'الكلمة',t:'password'}],function(v){
+decTxt(o,v.p).then(function(pt){applyBk(pt)}).catch(function(){alert('كلمة السر خاطئة أو الملف تالف')})});return}
+if(badBk(o)){alert('النسخة غير صالحة ولن تُستبدل بياناتك');return}
+if(!confirm('نسخة بتاريخ مختلف قد تمسح بياناتك الحالية. عدد الفواتير فيها: '+o.inv.length+'. متابعة؟'))return;
+o.tg=S.tg;o.chat=S.chat;S=o;sv();rl();alert('تمت الاستعادة')}
+rsFile=function(inp){var fl=inp.files[0];if(!fl)return;var rd=new FileReader();rd.onload=function(){applyBk(String(rd.result))};rd.readAsText(fl)};
+bkFile=function(){bkText(function(txt){fileOut('alhasib-'+td()+'.json',txt,'application/json')})};
+</script>
+<script>
+function yday(){var d=new Date();d.setDate(d.getDate()-1);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
+var oldHomeM=V.home;
+V.home=function(){var h=oldHomeM();if(!on('mor'))return h;
+if(hideP())return h;
+var y=dayStat(yday()),low=S.items.filter(function(x){return x.q<=0}).length,ex=expList().length,dl=dueList().length;
+var c='<div class="card" style="border:2px solid #2563eb"><b>ملخص الصباح</b>';
+c+=row('مبيعات أمس',y.sales)+row('ربح أمس',y.net)+row('مواد نفدت',low)+row('مواد تقترب صلاحيتها',ex)+row('زبائن متأخرون',dl);
+return c+'</div>'+h};
+MODS.stm=function(){return'<div class="card"><b>كشف حساب الزبون</b>'+lst(S.cus.filter(function(c){return c.bal>0}),function(c){var i=S.cus.indexOf(c);
+return'<div class="it"><b>'+e(c.n)+'</b> عليه '+c.bal+'<br><button class="b" onclick="stW('+i+')">واتساب</button> <button class="b g" onclick="stP('+i+')">PDF</button></div>'})+'</div>'};
+function stTxt(c){var s='كشف حساب: '+c.n+'\n';
+S.inv.forEach(function(v){if(v.t=='s'&&v.pn==c.n&&nz(v.tot)-nz(v.pd)>0)s+=v.d+' فاتورة '+v.id+' المتبقي '+f(nz(v.tot)-nz(v.pd))+'\n'});
+return s+'الرصيد المستحق: '+c.bal}
+function stW(i){var c=S.cus[i],t=stTxt(c),ph=String(OR(c.ph,'')).replace(/[^0-9]/g,'');
+location.href='https://wa.me/'+ph+'?text='+encodeURIComponent(t)}
+function stP(i){var c=S.cus[i],t=stTxt(c).split('\n').map(function(l){return'<div>'+e(l)+'</div>'}).join('');
+M('<div id="pr"><h3>'+e(OR(S.sn,'alhasib'))+'</h3>'+t+'</div><br><button class="b" onclick="pdfShare()">مشاركة PDF</button> <button class="b g" onclick="cl()">إغلاق</button>')}
+rl();
 </script></body></html>
