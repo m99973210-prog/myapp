@@ -1636,4 +1636,62 @@ location.href='https://wa.me/'+ph+'?text='+encodeURIComponent(t)}
 function stP(i){var c=S.cus[i],t=stTxt(c).split('\n').map(function(l){return'<div>'+e(l)+'</div>'}).join('');
 M('<div id="pr"><h3>'+e(OR(S.sn,'alhasib'))+'</h3>'+t+'</div><br><button class="b" onclick="pdfShare()">مشاركة PDF</button> <button class="b g" onclick="cl()">إغلاق</button>')}
 rl();
+</script>
+<script>
+FT.push(['pur','اقتراح طلبية الشراء','أدوات']);
+FT.push(['cmp','مقارنة الشهر بالسابق','التقارير']);
+FT.push(['demo','عرض تجريبي ومواد نموذجية','أدوات']);
+MR.push('pur','cmp','demo');
+function purList(){var ls=lastSale(),H=spHist(),r=[];
+S.items.forEach(function(x){var s=nz(ls.qt[x.n]);if(s<=0)return;
+var rate=s/30,cover=x.q/rate;if(cover>=7)return;
+var need=f(rate*14-x.q);if(need<=0)return;
+var a=H[x.n],b=null;if(a){b=a.reduce(function(p,q){return q.p<p.p?q:p})}
+r.push({n:x.n,q:x.q,cv:Math.floor(cover),need:need,b:b})});
+r.sort(function(p,q){return p.cv-q.cv});return r}
+MODS.pur=function(){var h='<div class="card"><b>اقتراح طلبية الشراء</b><br><small>يعتمد على مبيعات آخر 30 يوما. المواد التي تكفي أقل من 7 أيام، والكمية تغطي 14 يوما</small>';
+h+=lst(purList(),function(o){return'<div class="it"><b>'+e(o.n)+'</b> المتوفر '+o.q+' يكفي '+o.cv+' يوم<br>اقتراح الشراء: <b>'+o.need+'</b>'+(o.b?'<br><small>أرخص سعر سابق '+o.b.p+' من '+e(o.b.s)+'</small>':'')+'</div>'});
+return h+'<br><button class="b g" onclick="purShare()">مشاركة القائمة</button></div>'};
+function purShare(){var t='طلبية شراء\n'+purList().map(function(o){return o.n+': '+o.need}).join('\n');
+if(navigator.share){navigator.share({text:t}).catch(function(){})}else{cp(t)}}
+</script>
+<script>
+function pmk(){var d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)}
+function cmpLine(l,v,mx,c){return'<div style="display:flex;align-items:center;gap:6px"><small style="width:85px">'+l+'</small><div style="background:'+c+';height:14px;border-radius:7px;width:'+Math.round(Math.abs(v)/mx*55)+'%;min-width:2px"></div><b>'+v+'</b></div>'}
+function pct(a,b){if(b===0)return'-';var p=Math.round((a-b)/Math.abs(b)*100);return(p>=0?'زيادة ':'نقص ')+Math.abs(p)+'%'}
+function cmpBar(t,a,b){var mx=Math.max(Math.abs(a),Math.abs(b),1);
+return'<div style="margin:10px 0"><b>'+t+'</b> <small>'+pct(a,b)+'</small>'+cmpLine('هذا الشهر',a,mx,'#2563eb')+cmpLine('الشهر السابق',b,mx,'#9ca3af')+'</div>'}
+MODS.cmp=function(){if(hideP())return blocked();
+var c=monStat(mk()),p=monStat(pmk());
+return'<div class="card"><b>مقارنة الشهر بالسابق</b><br><small>الشهر الحالي لم يكتمل، فقد تبدو أرقامه أقل</small>'+cmpBar('المبيعات',c.sales,p.sales)+cmpBar('الربح قبل الخصم',c.pf,p.pf)+cmpBar('المصاريف',c.ex,p.ex)+cmpBar('صافي الربح',c.net,p.net)+'</div>'};
+</script>
+<script>
+function demoOn(){return S.items.some(function(x){return x.dm})}
+MODS.demo=function(){return'<div class="card"><b>عرض تجريبي</b><br><small>يضيف 4 مواد نموذجية لتجربة البيع</small><br><button class="b" onclick="demoAdd()">إضافة مواد تجريبية</button> <button class="b r" onclick="demoDel()">حذف المواد التجريبية</button></div>'};
+function demoAdd(){if(demoOn()){alert('المواد التجريبية موجودة');return}
+if(S.inv.length>0&&!S.tmode){if(!confirm('عندك فواتير حقيقية. ستضاف مواد تجريبية للمخزون. متابعة؟'))return}
+var d=[['أرز',1000,20,50],['سكر',900,15,40],['زيت',3000,10,20],['شاي',2500,25,15]];
+d.forEach(function(a,i){var it={n:a[0],code:'D'+(i+1),c:a[1],s:0,p:a[2],q:a[3],dm:true};it.pr=pr2(it);S.items.push(it)});
+sv();rl();alert('تمت الإضافة')}
+function demoDel(){if(!confirm('حذف المواد التجريبية؟'))return;S.items=S.items.filter(function(x){return !x.dm});sv();rl()}
+function wlHide(){S.wst=true;sv();rl()}
+function wlDemo(){S.wst=true;demoAdd()}
+var oldHomeW=V.home;
+V.home=function(){var h=oldHomeW();if(S.wst)return h;if(S.items.length>0)return h;
+return'<div class="card" style="border:2px solid #1b7a3a"><b>مرحبا بك في alhasib</b><br>ابدأ بثلاث خطوات:<br>1) أضف أول مادة من تبويب المواد<br>2) بِع من تبويب المبيعات<br>3) فعّل ما تحتاجه من الإعدادات ثم الميزات<br><button class="b g" onclick="wlHide()">إخفاء</button> <button class="b" onclick="wlDemo()">تجربة بمواد نموذجية</button></div>'+h};
+</script>
+<script>
+var LEXP=null;
+var oldUnl=unlock;
+unlock=function(ex){oldUnl(ex);LEXP=ex};
+var oldTrIn=trIn;
+trIn=function(){oldTrIn();if(S.tmode){S.tst=Date.now();sv()}};
+var oldHomeX=V.home;
+V.home=function(){var h=oldHomeX(),a='';
+if(LEXP&&LEXP<99991231){var d=dl(LEXP);
+if(d<=5)a+='<div class="card" style="border:2px solid #d97706"><b>اشتراكك ينتهي خلال '+d+' يوم</b><br>تواصل مع المطور للتجديد قبل الانتهاء</div>'}
+if(S.tmode){var old=Date.now()-nz(S.tst)>86400000;
+a+='<div class="card" style="border:2px solid #b32626"><b>أنت في وضع التدريب'+(old?' منذ أكثر من يوم':'')+'</b><br><button class="b r" onclick="trOut()">إنهاء التدريب وإرجاع بياناتي</button></div>'}
+return a+h};
+rl();
 </script></body></html>
