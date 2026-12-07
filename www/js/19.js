@@ -1,0 +1,11 @@
+MODS.blind=function(){return'<div class="card"><b>إغلاق اليومية</b><br><small>أدخل النقد المعدود دون رؤية الرقم المتوقع</small><br><button class="b" onclick="blC()">إغلاق اليومية</button>'+lst(S.cl?S.cl:[],function(x){return'<div class="item"><span>'+x.d+' معدود '+x.c+'</span><b style="color:'+(x.df<0?'#b32626':'#1b7a3a')+'">'+(x.df<0?'عجز ':'زيادة ')+Math.abs(x.df)+'</b></div>'})+'</div>'};
+function blC(){ask('عد النقد في الدرج',[{k:'c',l:'المبلغ المعدود',t:'number'}],function(v){var df=f(v.c-S.cash);if(!S.cl)S.cl=[];S.cl.unshift({d:td(),c:v.c,df:df});sv();rl();alert(df==0?'مطابق':(df<0?'عجز ':'زيادة ')+Math.abs(df))})}
+MODS.env=function(){return'<div class="card"><b>صناديق الادخار</b><br>النسبة من ربح كل بيع: '+nz(S.evp)+'%<br>الرصيد المدخر: <b>'+f(nz(S.env))+'</b><br><button class="b" onclick="evR()">تحديد النسبة</button> <button class="b g" onclick="evP()">صرف من الصندوق</button></div>'};
+function evR(){ask('نسبة الادخار %',[{k:'r',l:'النسبة',t:'number',v:nz(S.evp)}],function(v){S.evp=v.r;sv();rl()})}
+function evP(){ask('صرف',[{k:'a',l:'المبلغ',t:'number'}],function(v){if(v.a<=0||v.a>nz(S.env))return;S.env=f(S.env-v.a);sv();rl()})}
+var oldRecE=recS;
+recS=function(){var n=S.inv.length;oldRecE();if(on('env')&&nz(S.evp)>0&&S.inv.length>n){var p=0;S.inv[0].l.forEach(function(l){p+=(l.p-l.c)*l.q});if(p>0){S.env=f(nz(S.env)+p*S.evp/100);sv()}}};
+MODS.par=function(){var m=monStat(mk()).net,h='<div class="card"><b>الشركاء وتوزيع الأرباح</b><br>صافي ربح الشهر: <b>'+m+'</b><br><button class="b" onclick="paN()">+ شريك</button>';
+h+=lst(S.pt?S.pt:[],function(x,i){var sh=f(m*x.p/100),w=nz(x.w);return'<div class="it"><b>'+e(x.n)+'</b> ('+x.p+'%)<br>حصته '+sh+' - سحوباته '+w+' - المتبقي <b>'+f(sh-w)+'</b><br><button class="b" onclick="paW('+i+')">سحب</button><button class="b r" onclick="S.pt.splice('+i+',1);sv();rl()">حذف</button></div>'});return h+'</div>'};
+function paN(){ask('شريك',[{k:'n',l:'الاسم'},{k:'p',l:'النسبة %',t:'number'}],function(v){if(v.n===''||v.p<=0)return;if(!S.pt)S.pt=[];S.pt.push({n:v.n,p:v.p,w:0});sv();rl()})}
+function paW(i){var x=S.pt[i];ask('سحب '+e(x.n),[{k:'a',l:'المبلغ',t:'number'},{k:'m',l:'من',o:ACC}],function(v){if(v.a<=0)return;x.w=f(nz(x.w)+v.a);am(v.m,-v.a,'سحب شريك: '+x.n);sv();rl()})}

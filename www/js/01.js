@@ -1,18 +1,3 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>alhasib</title><style>
-*{box-sizing:border-box}body{margin:0;font-family:sans-serif;background:#f2f4f7;padding:48px 12px 80px}
-h1{margin:0;position:fixed;top:0;left:0;right:0;background:#1e3a8a;color:#fff;text-align:center;padding:10px;font-size:18px;z-index:5}
-.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:12px;box-shadow:0 1px 4px #0002}
-input,select{width:100%;padding:10px;margin:4px 0;border:1px solid #ccc;border-radius:8px;font-size:16px}
-.b{padding:10px 14px;background:#2563eb;color:#fff;border:0;border-radius:8px;font-size:15px;margin:3px 0}.g{background:#777}.r{background:#b32626}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.bx{background:#fff;border-radius:12px;padding:12px;text-align:center;box-shadow:0 1px 4px #0002}.bx b{display:block;font-size:20px;margin-top:4px}
-.item{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #eee}small{color:#777}
-.it{padding:8px 0;border-bottom:1px solid #eee}.it .b{padding:6px 9px;margin:2px;font-size:13px}
-.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{flex:1;padding:10px;border:2px solid #ccc;border-radius:8px;background:#fff;font-size:15px}.tabs .on{background:#2563eb;color:#fff;border-color:#2563eb}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #ccc;z-index:5}nav button{flex:1;padding:12px 2px;border:0;background:none;font-size:12px}nav .on{color:#2563eb;font-weight:bold;border-top:3px solid #2563eb}
-#md{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:#0007;z-index:9;overflow:auto}.mb{background:#fff;margin:40px 12px;padding:14px;border-radius:12px}canvas{max-width:100%}
-@media print{body>*:not(#md){display:none}#md{position:static;background:none}.mb button{display:none}}
-</style></head><body><h1>alhasib</h1><div id="v"></div><div id="md"></div><nav id="nv"></nav>
-<script>
 var S=ld(),T='home',SP=1,SL=1,cart=[],ACC=[['cash','الدرج النقدي'],['wal','المحفظة الإلكترونية']];
 function ld(){try{var d=JSON.parse(localStorage.getItem('alh'));if(d)return d}catch(e){}return{items:[],sup:[],cus:[],inv:[],fx:[],mv:[],cash:0,wal:0,wnum:'',tg:'',chat:'',mail:'',n:1}}
 function sv(){try{localStorage.setItem('alh',JSON.stringify(S))}catch(e){}}
@@ -177,5 +162,4 @@ if(j.ok){S.lb=td();sv();if(!q)alert('تم الإرسال')}else if(!q)alert('ف�
 function mlS(){var b=B();if(navigator.share)navigator.share({title:'alhasib backup',text:b}).catch(function(){});else location.href='mailto:'+S.mail+'?subject=alhasib%20backup&body='+encodeURIComponent(b)}
 function rst(){var t=$('rs').value.trim();if(!t)return;try{var o=JSON.parse(t);if(!o.items)throw 1;
 if(confirm('سيستبدل كل ما في البرنامج. متابعة؟')){o.tg=S.tg;o.chat=S.chat;S=o;sv();rl()}}catch(x){alert('النسخة غير صالحة')}}
-rl();if(S.tg&&S.chat&&S.lb!=td())tgS(1);
-</script></body></html>
+rl();
